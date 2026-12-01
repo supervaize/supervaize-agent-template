@@ -223,7 +223,7 @@ class Controller:
             run["steps"] = run["steps"][:1] + [{
                 "id": f"{job_id}-run-process", "activity": "operation", "status": "completed" if final else "active",
                 "title": f"Process — {ok} done, {failed} failed, {len(rest)} left",
-                "cost": round(sum(s["cost"] for c in done for s in c["steps"]), 6)}]
+                "cost": 0.0}]  # snapshot() adds the charges recorded on each item step.
             status = "active"
             if final and job_id in self.store.stopped:
                 run["status"], status = "failed", "failed"

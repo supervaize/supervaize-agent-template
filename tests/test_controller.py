@@ -37,15 +37,21 @@ def test_start_form_has_no_secret_and_valid_fields(tmp_path):
 
 
 def test_job_runs_in_background_one_case_per_item_with_costs(tmp_path):
-    c = make(tmp_path)
+    costs = {"item-1": 0.02, "item-2": 0.025}
+    c = make(tmp_path, process=lambda item: ({}, costs[item["id"]]))
     r = start(c)
     assert r["status"] == "ok" and r["job_state"]["job"]["status"] in ("active", "awaiting")
     state = wait(c)
     items = [x for x in state["cases"] if x["lane"] == "items"]
     assert len(items) == 2 and all(x["status"] == "completed" for x in items)
-    assert all("cost" in s for x in state["cases"] for s in x["steps"])
-    assert "total_cost" in state["job"]["information"]["cost"]
+    assert [item["steps"][0]["cost"] for item in items] == [0.02, 0.025]
+    assert state["job"]["information"]["cost"]["total_cost"] == 0.045
     assert state["job"]["status"] == "awaiting"
+
+    reviewed = c.action({"action": ACTION_REVIEW, "job_id": "job-1", "workspace": {"id": "ws-1"},
+                         "input": {"decision": "approve"}})["job_state"]
+    assert reviewed["job"]["status"] == "completed"
+    assert reviewed["job"]["information"]["cost"]["total_cost"] == 0.045
 
 
 def test_one_failing_item_does_not_stop_the_others(tmp_path):
