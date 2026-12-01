@@ -1,4 +1,4 @@
-"""Entry point: exposes the agent to Supervaize Studio (Supervaizer v2 contract, SDK 1.11).
+"""Entry point for Supervaize Studio (Supervaizer v2 contract, SDK 1.13 or later).
 
 Start it with one of these commands (both register the agent with Studio):
     supervaizer start --env-file .env --public-url https://your-public-address
@@ -46,11 +46,11 @@ agent = Agent(
     },
     full_description={"format": "markdown",
                       "content": "## What it does\n\nDescribe inputs, outputs, costs and what needs human approval."},
-    # The agent's own settings: filled in once by a workspace admin in Studio, never in the start form.
-    # is_environment=True puts the value in os.environ, so code that reads os.environ keeps working.
+    # The demo declares an optional parameter. For Studio delivery, enable encrypted_job_parameters
+    # and pass request.agent_parameters to the job's worker as described in README.md.
     parameters_setup=ParametersSetup.from_list([
         Parameter(name="AI_API_KEY", description="Your AI provider key (optional for the demo)",
-                  is_secret=True, is_required=False, is_environment=True),
+                  is_secret=True, is_required=False),
     ]),
     supervaizer_v2_registration=build_v2_agent_registration(
         agent_slug=AGENT_SLUG,
