@@ -7,12 +7,11 @@ The controller (controller.py) calls them; it never needs to know what your agen
 
 Rules (see the guide "I already have an agent"):
 - nothing interactive: everything comes from `inputs`;
-- read secrets from os.environ when the work runs, not at import time;
+- pass workspace credentials from job.start to the worker for that job;
 - processing the same item twice must not repeat an irreversible action.
 """
 from __future__ import annotations
 
-import os
 from typing import Any
 
 
@@ -25,10 +24,9 @@ def list_items(inputs: dict[str, Any]) -> list[dict[str, Any]]:
 def process_item(item: dict[str, Any]) -> tuple[dict[str, Any], float]:
     """Process one item and return (output, cost in USD). Demo: counts words, no external call.
 
-    Replace with your agent: call your model or your tools here. Example of a secret read at run time:
-        api_key = os.environ["AI_API_KEY"]
+    Replace this with your model or tool calls. If a provider needs credentials,
+    use a client configured by the job.start handler as described in README.md.
     """
-    _ = os.environ.get("AI_API_KEY")  # read when the work runs, never at import time
     text = item["text"]
     if text.lower().startswith("fail"):
         raise ValueError("demo failure: lines starting with 'fail' are rejected")
