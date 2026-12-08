@@ -1,34 +1,41 @@
 # Supervaize-ready agent template
 
-[Version française](README.fr.md) · [Supervaize Studio](https://studio.supervaize.com) · [Documentation](https://doc.supervaize.com)
+[Version française](README.fr.md) · [Supervaize Studio](https://studio.supervaize.com) · [Starter guide](https://docs.runwaize.com/docs/guides/starter-template) · [Changelog](CHANGELOG.md)
 
-A working agent that already meets the eight Supervaize requirements: one entry point, a simple start form, one case per item with a cost per step, no secret in the code or the form (agent parameters), an idempotent start, background work with `job.sync` and `job.stop`, human review before completion, and isolation between Studio workspaces. Replace the demo logic in `agent.py` with yours; you should not need to touch `controller.py`.
+A working Supervaize agent for **Python 3.12+** and **Supervaizer 2.0**. The demo processes one case per item in the background, supports idempotent starts, sync and stop, and ends with human review. Each Studio workspace sees its own jobs.
 
 Jobs start and stop through **`POST /a2a`** (action `job.start`, `job.stop`, and related actions). The agent card is served at **`/.well-known/agents/{slug}_agent.json`**. Use the local **Workbench** to inspect jobs only — Start/Stop controls were removed in Supervaizer 2.0.
 
-| File | What it is |
+| File | Role |
 |---|---|
-| `agent.py` | **Your logic**: `list_items()` and `process_item()` |
-| `controller.py` | Generic controller, no SDK needed, tested |
-| `supervaizer_control.py` | SDK wiring: name, form, parameters, `registration` |
-| `verify_agent.py` | Readiness check, never prints secrets |
-| `tests/` | `python -m pytest -q` |
-| `.env.example` | Variables to set |
-| `requirements.txt` | Packages installed by the host (Render: `pip install -r requirements.txt`) |
+| `agent.py` | Your logic in `list_items()` and `process_item()` |
+| `controller.py` | Start form, worker, job state and review |
+| `supervaizer_control.py` | SDK registration and action handlers |
+| `verify_agent.py` | Studio connection checks that keep secret values out of their output |
+| `tests/` | Controller behavior and SDK contract checks |
+| `.env.example` | Studio and deployment settings |
+| `requirements.txt` | Dependencies for hosts that install from a requirements file |
 
-## Quick start
+## Run locally
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate              # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install 'supervaizer>=2.0,<3' pytest
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
 python -m pytest -q
-supervaizer start --local              # try it without Studio
-supervaizer login                      # writes the Studio variables to .env
-python verify_agent.py                 # tells you what is missing
+supervaizer start --local
 ```
 
-Then follow the guide "I already have an agent", from step 5.
+On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. Start in a fresh checkout or shell without Studio workspace authorization settings for local testing. The tests exercise the v2 actions and forms. To call the running controller directly, use its `/a2a` endpoint.
+
+## Connect to Studio
+
+1. Run `supervaizer login` in the template folder to write the Studio settings to `.env`.
+2. Add a stable `SUPERVAIZER_SERVER_ID` and give the controller a publicly reachable HTTPS URL. Use the [connection guide](https://docs.runwaize.com/docs/guides/make-your-agent-supervaize-ready) for tunnel and workspace access setup.
+3. Run `supervaizer start --env-file .env --public-url https://your-controller.example.com`. In another terminal, run `python verify_agent.py --url https://your-controller.example.com`.
+4. In Studio, open the agent, accept workspace access, and start a job from a mission.
+
+On Render, use a Python Web Service with build command `pip install -r requirements.txt` and start command `SUPERVAIZER_PORT=$PORT python supervaizer_control.py`. Set the Studio variables and `SUPERVAIZER_PUBLIC_URL` in the host settings. Point `DATA_DIR` to persistent storage if jobs must survive restarts.
 
 **Studio:** This template targets **Supervaizer 2.0**, which needs **Studio 1.23.0 or later**. **Supervaizer 1.x remains supported** and is not deprecated in the next Studio release — you can keep running 1.x controllers until you choose to migrate.
 
@@ -45,11 +52,15 @@ Fix any `REMOVED` hits (`AgentMethod`, `methods=`, or `POST .../jobs`) by moving
 
 ## Customize
 
-1. `supervaizer_control.py`: `AGENT_NAME`, `AGENT_SLUG` (slugified name), `CATALOG` (bump at every form change), `introduction`, `full_description`, parameters.
-2. `controller.py` → `start_fields()` / `read_inputs()`: your start form and its server-side validation.
-3. `agent.py`: your logic.
+1. In `supervaizer_control.py`, set `AGENT_NAME`, its matching `AGENT_SLUG`, and the agent presentation. Bump `CATALOG` when a form changes.
+2. In `controller.py`, update `start_fields()` and `read_inputs()` to define and validate the form.
+3. In `agent.py`, replace the demo logic. Return the actual USD cost from `process_item()`. The controller records that charge on the item step and sums the steps for the job total. The Run summary step costs zero.
 
-Hosting on Render: Web Service, Python 3, start command `SUPERVAIZER_PORT=$PORT python supervaizer_control.py`, variables from `.env` plus `SUPERVAIZER_PUBLIC_URL`, paid instance (the free one sleeps).
+### Workspace secrets in job workers
+
+The demo runs without a provider key. To use a workspace's own key, declare it in `ParametersSetup`, enable `encrypted_job_parameters=True` in the registration, and read `request.agent_parameters` in the `job.start` handler. Pass the value directly to the worker or provider client for that job. Keep it out of form input, job state, and logs.
+
+Supply a persistent RSA private key as `SUPERVAIZER_PRIVATE_KEY` through your host's secret manager. Re-register the controller after enabling encrypted parameters or changing the key. The [Agent parameters guide](https://docs.runwaize.com/docs/supervaizer-controller/parameters) shows the complete flow.
 
 Built against **Supervaizer 2.0** (December 2026).
 
