@@ -2,7 +2,9 @@
 
 [English version](README.md) · [Supervaize Studio](https://studio.supervaize.com) · [Guide du modèle](https://docs.runwaize.com/fr/docs/guides/starter-template) · [Historique des changements](CHANGELOG.md)
 
-Un agent Supervaize v2 qui fonctionne avec **Python 3.12 ou ultérieur** et **Supervaizer 1.13.0 ou ultérieur**. La démo traite un case par élément en arrière-plan, accepte les lancements idempotents, la synchronisation et l’arrêt, et se termine par une validation humaine. Chaque espace Studio voit ses propres jobs.
+Un agent Supervaize qui fonctionne avec **Python 3.12 ou ultérieur** et **Supervaizer 2.0**. La démo traite un case par élément en arrière-plan, accepte les lancements idempotents, la synchronisation et l’arrêt, et se termine par une validation humaine. Chaque espace Studio voit ses propres jobs.
+
+Les jobs démarrent et s’arrêtent via **`POST /a2a`** (actions `job.start`, `job.stop`, etc.). La fiche agent est servie à **`/.well-known/agents/{slug}_agent.json`**. Le **Workbench** local sert uniquement à inspecter les jobs&nbsp;; les contrôles Démarrer/Arrêter ont été retirés dans Supervaizer&nbsp;2.0.
 
 | Fichier | Rôle |
 |---|---|
@@ -35,17 +37,32 @@ Sous Windows PowerShell, activez l’environnement avec `.\.venv\Scripts\Activat
 
 Sur Render, utilisez un Web Service Python avec `pip install -r requirements.txt` pour la construction et `SUPERVAIZER_PORT=$PORT python supervaizer_control.py` pour le démarrage. Renseignez les variables Studio et `SUPERVAIZER_PUBLIC_URL` dans les réglages de l’hébergeur. Pour conserver les jobs après un redémarrage, configurez `DATA_DIR` sur un stockage persistant.
 
+**Studio&nbsp;:** Ce modèle cible **Supervaizer&nbsp;2.0**, qui exige **Studio&nbsp;1.23.0 ou plus récent**. **Supervaizer&nbsp;1.x reste pris en charge** et n’est pas déprécié dans la prochaine version de Studio — vous pouvez continuer à faire tourner des contrôleurs&nbsp;1.x jusqu’à ce que vous décidiez de migrer.
+
+## Mise à niveau depuis Supervaizer&nbsp;1.x
+
+Depuis le dossier de votre agent&nbsp;:
+
+```bash
+supervaizer migrate .            # aperçu des changements
+supervaizer migrate --write .    # applique les renommages
+```
+
+Corrigez chaque message `REMOVED` (`AgentMethod`, `methods=`, ou `POST .../jobs`) en passant à `Agent(registration=...)` avec `@server.action` / `@server.surface`. Voir les [notes de version Supervaizer&nbsp;2.0](https://github.com/supervaize/supervaizer/blob/v2.0.0/docs/release_notes_v2_0_0.md).
+
 ## Personnaliser
 
 1. Dans `supervaizer_control.py`, définissez `AGENT_NAME`, le `AGENT_SLUG` correspondant et la présentation de l’agent. Augmentez `CATALOG` à chaque modification d’un formulaire.
 2. Dans `controller.py`, adaptez `start_fields()` et `read_inputs()` pour définir et valider le formulaire.
 3. Dans `agent.py`, remplacez la logique de la démo. Renvoyez le coût réel en dollars américains depuis `process_item()`. Le contrôleur déclare ce coût sur l’étape de l’élément et additionne les étapes pour obtenir le total du job. L’étape récapitulative du case Run a un coût nul.
 
-### Secrets par espace de travail avec Supervaizer 1.13
+### Secrets par espace de travail dans les workers
 
 La démo fonctionne sans clé de fournisseur. Pour utiliser une clé propre à chaque espace, déclarez-la dans `ParametersSetup`, activez `encrypted_job_parameters=True` dans l’enregistrement, puis lisez `request.agent_parameters` dans le gestionnaire `job.start`. Transmettez la valeur directement au traitement ou au client du fournisseur pour ce job. Gardez-la hors du formulaire, de l’état du job et des journaux.
 
 Fournissez une clé privée RSA persistante dans `SUPERVAIZER_PRIVATE_KEY` via le gestionnaire de secrets de l’hébergeur. Réenregistrez le contrôleur après l’activation des paramètres chiffrés ou le changement de clé. Le [guide des paramètres](https://docs.runwaize.com/fr/docs/supervaizer-controller/parameters) donne la procédure complète.
+
+Écrit pour **Supervaizer&nbsp;2.0** (décembre&nbsp;2026).
 
 ## Licence
 

@@ -4,8 +4,10 @@ This file tracks changes to the agent template. SDK releases have their own [cha
 
 ## Unreleased
 
-- Require Supervaizer 1.13.0 or later for local and hosted installs.
-- Update the English and French setup instructions, including how to opt in to encrypted workspace parameters and pass them to a job's worker.
+- Require Supervaizer **2.0** (`supervaizer>=2.0,<3`) for local and hosted installs; use `supervaizer migrate` to upgrade identifiers from 1.x.
+- Jobs start via **`POST /a2a`** (`job.start` and related actions); agent card at `/.well-known/agents/{slug}_agent.json`.
+- Supervaizer 2.0 needs **Studio 1.23.0+**; Supervaizer **1.x remains supported** and is not deprecated in the next Studio release.
+- README and French README retain setup, Studio connection, and encrypted workspace parameter guidance from the 1.13 template refresh.
 
 ## 2026-12-01
 

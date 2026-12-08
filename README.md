@@ -2,7 +2,9 @@
 
 [Version française](README.fr.md) · [Supervaize Studio](https://studio.supervaize.com) · [Starter guide](https://docs.runwaize.com/docs/guides/starter-template) · [Changelog](CHANGELOG.md)
 
-A working Supervaize v2 agent for **Python 3.12+** and **Supervaizer 1.13.0+**. The demo processes one case per item in the background, supports idempotent starts, sync and stop, and ends with human review. Each Studio workspace sees its own jobs.
+A working Supervaize agent for **Python 3.12+** and **Supervaizer 2.0**. The demo processes one case per item in the background, supports idempotent starts, sync and stop, and ends with human review. Each Studio workspace sees its own jobs.
+
+Jobs start and stop through **`POST /a2a`** (action `job.start`, `job.stop`, and related actions). The agent card is served at **`/.well-known/agents/{slug}_agent.json`**. Use the local **Workbench** to inspect jobs only — Start/Stop controls were removed in Supervaizer 2.0.
 
 | File | Role |
 |---|---|
@@ -35,17 +37,32 @@ On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. Start in a 
 
 On Render, use a Python Web Service with build command `pip install -r requirements.txt` and start command `SUPERVAIZER_PORT=$PORT python supervaizer_control.py`. Set the Studio variables and `SUPERVAIZER_PUBLIC_URL` in the host settings. Point `DATA_DIR` to persistent storage if jobs must survive restarts.
 
+**Studio:** This template targets **Supervaizer 2.0**, which needs **Studio 1.23.0 or later**. **Supervaizer 1.x remains supported** and is not deprecated in the next Studio release — you can keep running 1.x controllers until you choose to migrate.
+
+## Upgrading from Supervaizer 1.x
+
+From your agent project directory:
+
+```bash
+supervaizer migrate .            # dry-run diff
+supervaizer migrate --write .    # apply renames
+```
+
+Fix any `REMOVED` hits (`AgentMethod`, `methods=`, or `POST .../jobs`) by moving to `Agent(registration=...)` with `@server.action` / `@server.surface`. See [Supervaizer 2.0 release notes](https://github.com/supervaize/supervaizer/blob/v2.0.0/docs/release_notes_v2_0_0.md).
+
 ## Customize
 
 1. In `supervaizer_control.py`, set `AGENT_NAME`, its matching `AGENT_SLUG`, and the agent presentation. Bump `CATALOG` when a form changes.
 2. In `controller.py`, update `start_fields()` and `read_inputs()` to define and validate the form.
 3. In `agent.py`, replace the demo logic. Return the actual USD cost from `process_item()`. The controller records that charge on the item step and sums the steps for the job total. The Run summary step costs zero.
 
-### Workspace secrets in Supervaizer 1.13
+### Workspace secrets in job workers
 
 The demo runs without a provider key. To use a workspace's own key, declare it in `ParametersSetup`, enable `encrypted_job_parameters=True` in the registration, and read `request.agent_parameters` in the `job.start` handler. Pass the value directly to the worker or provider client for that job. Keep it out of form input, job state, and logs.
 
 Supply a persistent RSA private key as `SUPERVAIZER_PRIVATE_KEY` through your host's secret manager. Re-register the controller after enabling encrypted parameters or changing the key. The [Agent parameters guide](https://docs.runwaize.com/docs/supervaizer-controller/parameters) shows the complete flow.
+
+Built against **Supervaizer 2.0** (December 2026).
 
 ## License
 

@@ -1,4 +1,4 @@
-"""Entry point for Supervaize Studio (Supervaizer v2 contract, SDK 1.13 or later).
+"""Entry point for Supervaize Studio (Supervaizer 2.x contract).
 
 Start it with one of these commands (both register the agent with Studio):
     supervaizer start --env-file .env --public-url https://your-public-address
@@ -23,7 +23,7 @@ if _env.exists():
             os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
 from supervaizer import Account, Agent, Parameter, ParametersSetup, Server  # noqa: E402
-from supervaizer.contracts import build_v2_agent_registration  # noqa: E402
+from supervaizer.contracts import build_agent_registration  # noqa: E402
 
 import agent as my_agent  # noqa: E402
 from controller import ACTION_REVIEW, SURFACE_REVIEW, SURFACE_START, Controller  # noqa: E402
@@ -52,7 +52,7 @@ agent = Agent(
         Parameter(name="AI_API_KEY", description="Your AI provider key (optional for the demo)",
                   is_secret=True, is_required=False),
     ]),
-    supervaizer_v2_registration=build_v2_agent_registration(
+    registration=build_agent_registration(
         agent_slug=AGENT_SLUG,
         display_name=AGENT_NAME,
         a2ui_catalog_version=CATALOG,
@@ -86,9 +86,9 @@ def action(request: Any) -> dict:
 
 
 for _s in (SURFACE_START, SURFACE_REVIEW):
-    server.register_v2_surface(_s, surface, agent_slug=agent.slug)
+    server.register_surface(_s, surface, agent_slug=agent.slug)
 for _a in ("job.start", "job.sync", "job.stop", ACTION_REVIEW):
-    server.register_v2_action(_a, action, agent_slug=agent.slug)
+    server.register_action(_a, action, agent_slug=agent.slug)
 
 assert agent.slug == AGENT_SLUG, f"unexpected slug: {agent.slug} (update AGENT_SLUG)"
 
