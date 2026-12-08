@@ -1,4 +1,4 @@
-"""Generic Supervaizer v2 controller, independent of the SDK (testable on its own).
+"""Generic Supervaizer controller, independent of the SDK (testable on its own).
 
 Mapping (change it to match your agent, see "Missions, Jobs, Cases, Steps" in the docs):
   Job              = one run started from the Studio form

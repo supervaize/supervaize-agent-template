@@ -174,7 +174,7 @@ def main() -> int:
         print(f"[{level}] {what.ljust(width)}  {detail}")
     failed = sum(1 for level, _, _ in results if level == FAIL)
     print(f"\n{'Ready' if not failed else str(failed) + ' problem(s) to fix'}. "
-          "Details: https://docs.runwaize.com/docs/supervaizer-controller/troubleshooting")
+          "Details: https://doc.supervaize.com")
     return 1 if failed else 0
 
 

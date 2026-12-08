@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Supervaize-ready agent template"
 requires-python = ">=3.12"
 license = "MPL-2.0"
-dependencies = ["supervaizer>=1.11"]
+dependencies = ["supervaizer>=2.0,<3"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
