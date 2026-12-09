@@ -20,6 +20,8 @@ import urllib.request
 from pathlib import Path
 
 OK, WARN, FAIL = "OK  ", "WARN", "FAIL"
+PRODUCTION_STUDIO_API_URL = "https://app.supervaize.com"
+PRODUCTION_STUDIO_ISSUER = "https://studio.supervaize.com"
 results: list[tuple[str, str, str]] = []
 
 
@@ -74,6 +76,66 @@ def check_sdk() -> None:
         report(FAIL, "Supervaizer installed", "not found: activate your virtual environment, then pip install supervaizer")
 
 
+def _api_url(env: dict[str, str]) -> str:
+    return env.get("SUPERVAIZE_API_URL", "").rstrip("/")
+
+
+def _production_studio(env: dict[str, str]) -> bool:
+    return _api_url(env) == PRODUCTION_STUDIO_API_URL
+
+
+def _workspace_auth_enabled(env: dict[str, str]) -> bool:
+    raw = env.get("SUPERVAIZER_WORKSPACE_AUTH_REQUIRED")
+    if raw is None:
+        return _production_studio(env) and bool(env.get("SUPERVAIZE_WORKSPACE_ID"))
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+_WORKSPACE_AUTH_OVERRIDE_KEYS = (
+    "SUPERVAIZER_WORKSPACE_AUTH_ISSUER",
+    "SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL",
+    "SUPERVAIZER_WORKSPACE_AUTH_PUBLIC_KEY",
+)
+_PARTIAL_WORKSPACE_AUTH_MSG = (
+    "issuer set without JWKS URL or public key, or JWKS/public key set without issuer "
+    "(SDK derives none when any of ISSUER, JWKS_URL, or PUBLIC_KEY is set)"
+)
+
+
+def _workspace_auth_override_partial(env: dict[str, str]) -> bool:
+    issuer = bool(env.get("SUPERVAIZER_WORKSPACE_AUTH_ISSUER"))
+    jwks = bool(env.get("SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL"))
+    public_key = bool(env.get("SUPERVAIZER_WORKSPACE_AUTH_PUBLIC_KEY"))
+    if not (issuer or jwks or public_key):
+        return False
+    return not (issuer and (jwks or public_key))
+
+
+def _workspace_auth_explicit(env: dict[str, str]) -> bool:
+    return any(env.get(k) for k in _WORKSPACE_AUTH_OVERRIDE_KEYS)
+
+
+def _production_workspace_auth_defaults(env: dict[str, str]) -> bool:
+    ws = env.get("SUPERVAIZE_WORKSPACE_ID", "")
+    return (
+        _workspace_auth_enabled(env)
+        and _production_studio(env)
+        and bool(ws)
+        and not _workspace_auth_explicit(env)
+        and bool(re.fullmatch(r"[a-zA-Z0-9_-]+", ws))
+    )
+
+
+def _effective_jwks_url(env: dict[str, str]) -> str:
+    url = env.get("SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL", "")
+    if url:
+        return url
+    if _production_workspace_auth_defaults(env):
+        ws = env["SUPERVAIZE_WORKSPACE_ID"]
+        return f"{PRODUCTION_STUDIO_API_URL}/w/{ws}/api/v1/workspace-agent-grants/jwks/"
+    return ""
+
+
 def check_files(folder: Path) -> None:
     ctrl = folder / "supervaizer_control.py"
     if ctrl.exists():
@@ -107,12 +169,33 @@ def check_env(env: dict[str, str]) -> None:
         v = env.get(k, "")
         if v and (re.search(r"\s", v) or not v.startswith("https://")):
             report(FAIL, k, "must be a full https:// address without spaces or line breaks")
-    auth = env.get("SUPERVAIZER_WORKSPACE_AUTH_REQUIRED", "").lower() in ("1", "true", "yes")
-    if auth:
+    if _workspace_auth_override_partial(env):
+        report(WARN, "Workspace authorization", _PARTIAL_WORKSPACE_AUTH_MSG)
+    elif _production_workspace_auth_defaults(env):
+        report(
+            OK,
+            "Workspace authorization",
+            f"production Studio defaults (issuer {PRODUCTION_STUDIO_ISSUER}, JWKS from workspace)",
+        )
+    elif _workspace_auth_enabled(env):
         for k in ("SUPERVAIZER_WORKSPACE_AUTH_ISSUER", "SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL"):
-            report(OK if env.get(k) else FAIL, k, "set" if env.get(k) else "missing: run `supervaizer login`")
+            if env.get("SUPERVAIZER_WORKSPACE_AUTH_PUBLIC_KEY"):
+                report(OK, k, "optional when SUPERVAIZER_WORKSPACE_AUTH_PUBLIC_KEY is set")
+            else:
+                report(OK if env.get(k) else FAIL, k,
+                       "set" if env.get(k) else "missing: run `supervaizer login`")
+    elif _production_studio(env):
+        report(
+            WARN,
+            "Workspace authorization",
+            "set SUPERVAIZE_WORKSPACE_ID or configure SUPERVAIZER_WORKSPACE_AUTH_*",
+        )
     else:
-        report(WARN, "Workspace authorization", "SUPERVAIZER_WORKSPACE_AUTH_REQUIRED is not true: run `supervaizer login`")
+        report(
+            WARN,
+            "Workspace authorization",
+            "SUPERVAIZER_WORKSPACE_AUTH_REQUIRED is not true on another Studio deployment: run `supervaizer login`",
+        )
     sid = env.get("SUPERVAIZER_SERVER_ID", "")
     if len(sid) > 5:
         report(OK, "SUPERVAIZER_SERVER_ID", "set")
@@ -123,7 +206,9 @@ def check_env(env: dict[str, str]) -> None:
 
 
 def check_jwks(env: dict[str, str]) -> None:
-    url = env.get("SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL", "")
+    if not _workspace_auth_enabled(env):
+        return
+    url = _effective_jwks_url(env)
     if not url:
         return
     try:
@@ -174,7 +259,7 @@ def main() -> int:
         print(f"[{level}] {what.ljust(width)}  {detail}")
     failed = sum(1 for level, _, _ in results if level == FAIL)
     print(f"\n{'Ready' if not failed else str(failed) + ' problem(s) to fix'}. "
-          "Details: https://doc.supervaize.com")
+          "Details: https://docs.runwaize.com")
     return 1 if failed else 0
 
 
