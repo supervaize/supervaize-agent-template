@@ -30,7 +30,7 @@ On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. Start in a 
 
 ## Connect to Studio
 
-1. Run `supervaizer login` in the template folder to write the Studio settings to `.env`. On production Studio (`SUPERVAIZE_API_URL=https://app.supervaize.com`), **Supervaizer 2.0.1+** enables workspace authorization by default (issuer `https://studio.supervaize.com`, JWKS per workspace). Set `SUPERVAIZER_WORKSPACE_AUTH_*` only to override those defaults, or on non-production Studio hosts (see `.env.example`).
+1. Run `supervaizer login` in the template folder to write the Studio settings to `.env`. On production Studio (`SUPERVAIZE_API_URL=https://app.supervaize.com`), **Supervaizer 2.0.1+** enables workspace authorization by default (issuer `https://studio.supervaize.com`, JWKS per workspace). Set `SUPERVAIZER_WORKSPACE_AUTH_*` only to override those defaults, or on another Studio deployment (see `.env.example`). If you set `SUPERVAIZER_WORKSPACE_AUTH_ISSUER`, `_JWKS_URL` or `_PUBLIC_KEY` yourself, the SDK derives none of them. Set the issuer and either the JWKS URL or the public key.
 2. Add a stable `SUPERVAIZER_SERVER_ID` and give the controller a publicly reachable HTTPS URL. Use the [connection guide](https://docs.runwaize.com/docs/guides/make-your-agent-supervaize-ready) for tunnel and workspace access setup.
 3. Run `supervaizer start --env-file .env --public-url https://your-controller.example.com`. In another terminal, run `python verify_agent.py --url https://your-controller.example.com`.
 4. In Studio, open the agent, accept workspace access, and start a job from a mission.

@@ -91,15 +91,28 @@ def _workspace_auth_enabled(env: dict[str, str]) -> bool:
     return raw.strip().lower() in ("1", "true", "yes", "on")
 
 
+_WORKSPACE_AUTH_OVERRIDE_KEYS = (
+    "SUPERVAIZER_WORKSPACE_AUTH_ISSUER",
+    "SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL",
+    "SUPERVAIZER_WORKSPACE_AUTH_PUBLIC_KEY",
+)
+_PARTIAL_WORKSPACE_AUTH_MSG = (
+    "issuer set without JWKS URL or public key, or JWKS/public key set without issuer "
+    "(SDK derives none when any of ISSUER, JWKS_URL, or PUBLIC_KEY is set)"
+)
+
+
+def _workspace_auth_override_partial(env: dict[str, str]) -> bool:
+    issuer = bool(env.get("SUPERVAIZER_WORKSPACE_AUTH_ISSUER"))
+    jwks = bool(env.get("SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL"))
+    public_key = bool(env.get("SUPERVAIZER_WORKSPACE_AUTH_PUBLIC_KEY"))
+    if not (issuer or jwks or public_key):
+        return False
+    return not (issuer and (jwks or public_key))
+
+
 def _workspace_auth_explicit(env: dict[str, str]) -> bool:
-    return any(
-        env.get(k)
-        for k in (
-            "SUPERVAIZER_WORKSPACE_AUTH_ISSUER",
-            "SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL",
-            "SUPERVAIZER_WORKSPACE_AUTH_PUBLIC_KEY",
-        )
-    )
+    return any(env.get(k) for k in _WORKSPACE_AUTH_OVERRIDE_KEYS)
 
 
 def _production_workspace_auth_defaults(env: dict[str, str]) -> bool:
@@ -156,7 +169,9 @@ def check_env(env: dict[str, str]) -> None:
         v = env.get(k, "")
         if v and (re.search(r"\s", v) or not v.startswith("https://")):
             report(FAIL, k, "must be a full https:// address without spaces or line breaks")
-    if _production_workspace_auth_defaults(env):
+    if _workspace_auth_override_partial(env):
+        report(WARN, "Workspace authorization", _PARTIAL_WORKSPACE_AUTH_MSG)
+    elif _production_workspace_auth_defaults(env):
         report(
             OK,
             "Workspace authorization",
@@ -179,7 +194,7 @@ def check_env(env: dict[str, str]) -> None:
         report(
             WARN,
             "Workspace authorization",
-            "SUPERVAIZER_WORKSPACE_AUTH_REQUIRED is not true: run `supervaizer login`",
+            "SUPERVAIZER_WORKSPACE_AUTH_REQUIRED is not true on another Studio deployment: run `supervaizer login`",
         )
     sid = env.get("SUPERVAIZER_SERVER_ID", "")
     if len(sid) > 5:
