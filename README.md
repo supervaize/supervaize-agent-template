@@ -30,7 +30,7 @@ On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. Start in a 
 
 ## Connect to Studio
 
-1. Run `supervaizer login` in the template folder to write the Studio settings to `.env`.
+1. Run `supervaizer login` in the template folder to write the Studio settings to `.env`. On production Studio (`SUPERVAIZE_API_URL=https://app.supervaize.com`), **Supervaizer 2.0.1+** enables workspace authorization by default (issuer `https://studio.supervaize.com`, JWKS per workspace). Set `SUPERVAIZER_WORKSPACE_AUTH_*` only to override those defaults, or on non-production Studio hosts (see `.env.example`).
 2. Add a stable `SUPERVAIZER_SERVER_ID` and give the controller a publicly reachable HTTPS URL. Use the [connection guide](https://docs.runwaize.com/docs/guides/make-your-agent-supervaize-ready) for tunnel and workspace access setup.
 3. Run `supervaizer start --env-file .env --public-url https://your-controller.example.com`. In another terminal, run `python verify_agent.py --url https://your-controller.example.com`.
 4. In Studio, open the agent, accept workspace access, and start a job from a mission.
@@ -48,7 +48,7 @@ supervaizer migrate .            # dry-run diff
 supervaizer migrate --write .    # apply renames
 ```
 
-Fix any `REMOVED` hits (`AgentMethod`, `methods=`, or `POST .../jobs`) by moving to `Agent(registration=...)` with `@server.action` / `@server.surface`. See [Supervaizer 2.0 release notes](https://github.com/supervaize/supervaizer/blob/v2.0.0/docs/release_notes_v2_0_0.md).
+Fix any `REMOVED` hits (`AgentMethod`, `methods=`, or `POST .../jobs`) by moving to `Agent(registration=...)` with `@server.action` / `@server.surface`. See the [upgrade to Supervaizer 2.0 guide](https://docs.runwaize.com/docs/supervaizer-controller/upgrade-to-2-0).
 
 ## Customize
 
@@ -62,7 +62,7 @@ The demo runs without a provider key. To use a workspace's own key, declare it i
 
 Supply a persistent RSA private key as `SUPERVAIZER_PRIVATE_KEY` through your host's secret manager. Re-register the controller after enabling encrypted parameters or changing the key. The [Agent parameters guide](https://docs.runwaize.com/docs/supervaizer-controller/parameters) shows the complete flow.
 
-Built against **Supervaizer 2.0** (December 2026).
+Built against **Supervaizer 2.0.1** (December 2026).
 
 ## License
 

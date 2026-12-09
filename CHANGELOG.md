@@ -4,7 +4,9 @@ This file tracks changes to the agent template. SDK releases have their own [cha
 
 ## Unreleased
 
-- Require Supervaizer **2.0** (`supervaizer>=2.0,<3`) for local and hosted installs; use `supervaizer migrate` to upgrade identifiers from 1.x.
+- Require Supervaizer **2.0.1** (`supervaizer>=2.0.1,<3`) for local and hosted installs; use `supervaizer migrate` to upgrade identifiers from 1.x.
+- **`verify_agent.py`:** on production Studio (`https://app.supervaize.com`), do not warn when `SUPERVAIZER_WORKSPACE_AUTH_*` are unset (SDK defaults from 2.0.1); non-production Studio still needs explicit workspace auth settings. Troubleshooting link points to [docs.runwaize.com](https://docs.runwaize.com).
+- **`.env.example`:** document optional `SUPERVAIZER_WORKSPACE_AUTH_*` overrides on production Studio; README upgrade links target the [2.0 migration guide](https://docs.runwaize.com/docs/supervaizer-controller/upgrade-to-2-0).
 - Jobs start via **`POST /a2a`** (`job.start` and related actions); agent card at `/.well-known/agents/{slug}_agent.json`.
 - Supervaizer 2.0 needs **Studio 1.23.0+**; Supervaizer **1.x remains supported** and is not deprecated in the next Studio release.
 - README and French README retain setup, Studio connection, and encrypted workspace parameter guidance from the 1.13 template refresh.

@@ -4,7 +4,7 @@
 
 Un agent Supervaize qui fonctionne avec **Python 3.12 ou ultérieur** et **Supervaizer 2.0**. La démo traite un case par élément en arrière-plan, accepte les lancements idempotents, la synchronisation et l’arrêt, et se termine par une validation humaine. Chaque espace Studio voit ses propres jobs.
 
-Les jobs démarrent et s’arrêtent via **`POST /a2a`** (actions `job.start`, `job.stop`, etc.). La fiche agent est servie à **`/.well-known/agents/{slug}_agent.json`**. Le **Workbench** local sert uniquement à inspecter les jobs&nbsp;; les contrôles Démarrer/Arrêter ont été retirés dans Supervaizer&nbsp;2.0.
+Les jobs démarrent et s’arrêtent via **`POST /a2a`** (actions `job.start`, `job.stop`, etc.). La fiche agent est servie à **`/.well-known/agents/{slug}_agent.json`**. Le **Workbench** local sert uniquement à inspecter les jobs ; les contrôles Démarrer/Arrêter ont été retirés dans Supervaizer&nbsp;2.0.
 
 | Fichier | Rôle |
 |---|---|
@@ -30,25 +30,25 @@ Sous Windows PowerShell, activez l’environnement avec `.\.venv\Scripts\Activat
 
 ## Connecter l’agent à Studio
 
-1. Exécutez `supervaizer login` dans le dossier du modèle pour écrire les réglages Studio dans `.env`.
+1. Exécutez `supervaizer login` dans le dossier du modèle pour écrire les réglages Studio dans `.env`. Sur Studio de production (`SUPERVAIZE_API_URL=https://app.supervaize.com`), **Supervaizer&nbsp;2.0.1+** active par défaut l’autorisation par espace de travail (issuer `https://studio.supervaize.com`, JWKS par espace). Ne renseignez `SUPERVAIZER_WORKSPACE_AUTH_*` que pour outrepasser ces valeurs, ou sur un autre hébergement Studio (voir `.env.example`).
 2. Ajoutez un `SUPERVAIZER_SERVER_ID` stable et donnez au contrôleur une URL HTTPS accessible publiquement. Suivez le [guide de connexion](https://docs.runwaize.com/fr/docs/guides/make-your-agent-supervaize-ready) pour le tunnel et l’accès à l’espace de travail.
 3. Exécutez `supervaizer start --env-file .env --public-url https://votre-controleur.example.com`. Dans un autre terminal, lancez `python verify_agent.py --url https://votre-controleur.example.com`.
 4. Dans Studio, ouvrez l’agent, acceptez l’accès à l’espace de travail, puis lancez un job depuis une mission.
 
 Sur Render, utilisez un Web Service Python avec `pip install -r requirements.txt` pour la construction et `SUPERVAIZER_PORT=$PORT python supervaizer_control.py` pour le démarrage. Renseignez les variables Studio et `SUPERVAIZER_PUBLIC_URL` dans les réglages de l’hébergeur. Pour conserver les jobs après un redémarrage, configurez `DATA_DIR` sur un stockage persistant.
 
-**Studio&nbsp;:** Ce modèle cible **Supervaizer&nbsp;2.0**, qui exige **Studio&nbsp;1.23.0 ou plus récent**. **Supervaizer&nbsp;1.x reste pris en charge** et n’est pas déprécié dans la prochaine version de Studio — vous pouvez continuer à faire tourner des contrôleurs&nbsp;1.x jusqu’à ce que vous décidiez de migrer.
+**Studio :** Ce modèle cible **Supervaizer&nbsp;2.0**, qui exige **Studio&nbsp;1.23.0 ou plus récent**. **Supervaizer&nbsp;1.x reste pris en charge** et n’est pas déprécié dans la prochaine version de Studio — vous pouvez continuer à faire tourner des contrôleurs&nbsp;1.x jusqu’à ce que vous décidiez de migrer.
 
 ## Mise à niveau depuis Supervaizer&nbsp;1.x
 
-Depuis le dossier de votre agent&nbsp;:
+Depuis le dossier de votre agent :
 
 ```bash
 supervaizer migrate .            # aperçu des changements
 supervaizer migrate --write .    # applique les renommages
 ```
 
-Corrigez chaque message `REMOVED` (`AgentMethod`, `methods=`, ou `POST .../jobs`) en passant à `Agent(registration=...)` avec `@server.action` / `@server.surface`. Voir les [notes de version Supervaizer&nbsp;2.0](https://github.com/supervaize/supervaizer/blob/v2.0.0/docs/release_notes_v2_0_0.md).
+Corrigez chaque message `REMOVED` (`AgentMethod`, `methods=`, ou `POST .../jobs`) en passant à `Agent(registration=...)` avec `@server.action` / `@server.surface`. Voir le [guide de mise à niveau vers Supervaizer&nbsp;2.0](https://docs.runwaize.com/fr/docs/supervaizer-controller/upgrade-to-2-0).
 
 ## Personnaliser
 
@@ -62,7 +62,7 @@ La démo fonctionne sans clé de fournisseur. Pour utiliser une clé propre à c
 
 Fournissez une clé privée RSA persistante dans `SUPERVAIZER_PRIVATE_KEY` via le gestionnaire de secrets de l’hébergeur. Réenregistrez le contrôleur après l’activation des paramètres chiffrés ou le changement de clé. Le [guide des paramètres](https://docs.runwaize.com/fr/docs/supervaizer-controller/parameters) donne la procédure complète.
 
-Écrit pour **Supervaizer&nbsp;2.0** (décembre&nbsp;2026).
+Écrit pour **Supervaizer&nbsp;2.0.1** (décembre&nbsp;2026).
 
 ## Licence
 

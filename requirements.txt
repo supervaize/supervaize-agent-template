@@ -1,2 +1,2 @@
-supervaizer>=2.0,<3
+supervaizer>=2.0.1,<3
 # add your agent's own packages below, one per line
